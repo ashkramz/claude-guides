@@ -1,0 +1,1689 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Claude Code Command Center</title>
+<style>
+:root{
+  --bg:#FBF7F0;
+  --surface:#FFFFFF;
+  --text:#2A2420;
+  --muted:#6B6258;
+  --accent:#C2552E;
+  --link:#A8431F;
+  --border:#E7DDCF;
+  --border-soft:#EFE7DA;
+  --code-bg:#2A2420;
+  --code-text:#F3ECE0;
+  --inline-code-bg:#F1E8DA;
+  --inline-code-text:#7A3E22;
+  --radius:12px;
+  --shadow:0 1px 2px rgba(42,36,32,.04), 0 6px 18px rgba(42,36,32,.06);
+  --shadow-soft:0 1px 2px rgba(42,36,32,.05);
+  --sage-bg:#EAF0E2; --sage-text:#3E5235;
+  --amber-bg:#FBEAD2; --amber-text:#8A5A1E;
+  --blue-bg:#DCE6EC; --blue-text:#2F5468;
+  --pill-ok-bg:#E3EFD9; --pill-ok-text:#3E5235;
+  --pill-warn-bg:#FBEAD2; --pill-warn-text:#8A5A1E;
+  --pill-no-bg:#F7DED5; --pill-no-text:#9A3412;
+  --serif: Georgia, 'Iowan Old Style', 'Palatino Linotype', 'Times New Roman', serif;
+  --sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  --mono: ui-monospace, SFMono-Regular, 'SF Mono', Consolas, 'Liberation Mono', Menlo, monospace;
+  --topbar-h:60px;
+  --sidebar-w:266px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0;background:var(--bg);color:var(--text);
+  font-family:var(--sans);font-size:17px;line-height:1.65;
+  -webkit-text-size-adjust:100%;-webkit-font-smoothing:antialiased;
+}
+
+/* ---------- Top bar ---------- */
+.topbar{
+  position:sticky;top:0;z-index:40;height:var(--topbar-h);
+  display:flex;align-items:center;gap:12px;padding:0 18px;
+  background:rgba(251,247,240,.92);backdrop-filter:saturate(160%) blur(8px);
+  -webkit-backdrop-filter:saturate(160%) blur(8px);
+  border-bottom:1px solid var(--border);
+}
+.hamburger{
+  display:none;align-items:center;justify-content:center;
+  width:44px;height:44px;border:1px solid var(--border);border-radius:10px;
+  background:var(--surface);color:var(--text);font-size:18px;cursor:pointer;
+}
+.hamburger:hover{border-color:var(--accent);color:var(--accent)}
+.brand{
+  margin:0;font-family:var(--serif);font-weight:600;font-size:19px;
+  color:var(--accent);white-space:nowrap;letter-spacing:.2px;
+}
+.brand span{color:var(--text)}
+.search-wrap{margin-left:auto;position:relative;flex:1;max-width:440px;min-width:0}
+#search{
+  width:100%;height:42px;border:1px solid var(--border);border-radius:999px;
+  padding:0 38px 0 16px;font-size:16px;font-family:var(--sans);
+  background:var(--surface);color:var(--text);box-shadow:var(--shadow-soft);
+}
+#search::placeholder{color:var(--muted)}
+#search:focus{outline:2px solid var(--accent);outline-offset:1px;border-color:var(--accent)}
+#search-clear{
+  position:absolute;right:6px;top:6px;height:30px;width:30px;border:none;
+  background:transparent;color:var(--muted);font-size:15px;cursor:pointer;
+  border-radius:50%;display:none;line-height:1;
+}
+#search-clear:hover{background:var(--inline-code-bg);color:var(--text)}
+
+/* ---------- Sidebar ---------- */
+.sidebar{
+  position:fixed;top:var(--topbar-h);left:0;width:var(--sidebar-w);
+  height:calc(100vh - var(--topbar-h));overflow-y:auto;
+  padding:18px 14px 40px;border-right:1px solid var(--border);background:var(--bg);
+}
+.sidebar h2{
+  font-family:var(--sans);font-size:12px;letter-spacing:.09em;text-transform:uppercase;
+  color:var(--muted);margin:6px 10px 12px;font-weight:700;
+}
+.sidebar a{
+  display:flex;align-items:baseline;gap:9px;padding:11px 12px;margin:2px 0;
+  border-radius:10px;color:var(--text);text-decoration:none;font-size:15.5px;
+  line-height:1.3;border-left:3px solid transparent;
+}
+.sidebar a:hover{background:#F3ECE1}
+.sidebar a.active{background:#F6E6DD;color:var(--link);font-weight:600;border-left-color:var(--accent)}
+.sidebar a .num{
+  color:var(--muted);font-variant-numeric:tabular-nums;font-size:12.5px;
+  font-weight:700;flex:0 0 auto;
+}
+.sidebar a.active .num{color:var(--accent)}
+
+/* ---------- Main ---------- */
+main{margin-left:var(--sidebar-w);padding:30px 28px 130px}
+.wrap{max-width:780px;margin:0 auto}
+.intro{
+  margin:0 0 8px;color:var(--muted);font-size:15.5px;
+}
+.section{
+  padding:30px 0 6px;border-top:1px solid var(--border);
+  scroll-margin-top:calc(var(--topbar-h) + 14px);
+}
+.section:first-of-type{border-top:none;padding-top:8px}
+.section-title{
+  font-family:var(--serif);font-weight:600;font-size:31px;line-height:1.18;
+  color:var(--accent);margin:6px 0 16px;letter-spacing:.2px;
+}
+.section-body h2{
+  font-family:var(--serif);font-weight:600;font-size:24px;color:var(--accent);
+  margin:38px 0 10px;padding-top:22px;border-top:1px solid var(--border-soft);line-height:1.25;
+}
+.section-body h3{font-family:var(--serif);font-weight:600;font-size:22px;color:var(--text);margin:30px 0 8px;line-height:1.28}
+.section-body h4{font-family:var(--serif);font-weight:600;font-size:18.5px;color:var(--text);margin:24px 0 6px;line-height:1.3}
+.section-body h5{font-family:var(--sans);font-weight:700;font-size:14px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin:18px 0 6px}
+p{margin:13px 0}
+.section-body > p:first-child{margin-top:6px}
+a{color:var(--link);text-decoration:underline;text-underline-offset:2px;text-decoration-thickness:1px}
+a:hover{color:var(--accent)}
+strong{font-weight:700}
+em{font-style:italic}
+hr{border:none;border-top:1px solid var(--border);margin:26px 0}
+ul,ol{margin:13px 0;padding-left:24px}
+li{margin:7px 0}
+li::marker{color:var(--accent)}
+.muted{color:var(--muted)}
+p.labeled{margin:11px 0}
+p.labeled > strong:first-child{color:var(--text)}
+
+/* ---------- Inline code & code blocks ---------- */
+code{
+  font-family:var(--mono);font-size:.9em;background:var(--inline-code-bg);
+  color:var(--inline-code-text);padding:.12em .4em;border-radius:6px;
+  word-break:break-word;
+}
+pre{
+  background:var(--code-bg);color:var(--code-text);padding:16px 18px;
+  border-radius:var(--radius);overflow-x:auto;margin:18px 0;
+  font-family:var(--mono);font-size:13.5px;line-height:1.6;box-shadow:var(--shadow);
+}
+pre code{font-family:inherit;background:none;padding:0;color:inherit;font-size:inherit;white-space:pre}
+
+/* ---------- Tables ---------- */
+.table-wrap{
+  overflow-x:auto;margin:18px 0;border:1px solid var(--border);
+  border-radius:var(--radius);box-shadow:var(--shadow);background:var(--surface);
+}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:11px 15px;border-bottom:1px solid var(--border-soft);vertical-align:top;line-height:1.5}
+thead th{background:#F4ECE0;font-weight:700;color:var(--text);border-bottom:2px solid var(--border);white-space:nowrap}
+tbody tr:last-child td{border-bottom:none}
+td code{white-space:nowrap}
+
+/* ---------- Blockquote ---------- */
+blockquote{
+  margin:18px 0;padding:13px 18px;border-left:4px solid var(--accent);
+  background:#F7EFE3;border-radius:0 var(--radius) var(--radius) 0;color:var(--text);
+}
+blockquote p:first-child{margin-top:0}
+blockquote p:last-child{margin-bottom:0}
+
+/* ---------- Feature Library cards ---------- */
+.card{
+  margin:12px 0;padding:14px 16px;border-radius:var(--radius);
+  box-shadow:var(--shadow-soft);border:1px solid rgba(42,36,32,.05);
+}
+.card .card-label{
+  display:block;font-weight:700;font-size:12.5px;text-transform:uppercase;
+  letter-spacing:.05em;margin-bottom:5px;
+}
+.card.use{background:var(--sage-bg);color:var(--sage-text)}
+.card.avoid{background:var(--amber-bg);color:var(--amber-text)}
+.card.ask{background:var(--blue-bg);color:var(--blue-text)}
+.card code{background:rgba(42,36,32,.06);color:inherit}
+.card a{color:inherit}
+
+/* ---------- Pro badges ---------- */
+.pill{
+  display:inline-block;font-family:var(--sans);font-size:11.5px;font-weight:700;
+  line-height:1;padding:4px 9px;border-radius:999px;vertical-align:middle;
+  white-space:nowrap;margin:0 2px;letter-spacing:.02em;
+}
+.pill-ok{background:var(--pill-ok-bg);color:var(--pill-ok-text)}
+.pill-warn{background:var(--pill-warn-bg);color:var(--pill-warn-text)}
+.pill-no{background:var(--pill-no-bg);color:var(--pill-no-text)}
+
+/* ---------- Practice plan checkboxes ---------- */
+ul.tasks{list-style:none;padding-left:2px;margin:14px 0}
+ul.tasks li{margin:6px 0}
+ul.tasks label{
+  display:flex;align-items:flex-start;gap:11px;cursor:pointer;
+  min-height:44px;padding:7px 8px;border-radius:10px;
+}
+ul.tasks label:hover{background:#F3ECE1}
+ul.tasks input[type=checkbox]{
+  margin-top:2px;width:20px;height:20px;accent-color:var(--accent);flex:0 0 auto;cursor:pointer;
+}
+ul.tasks li.done > label > span{color:var(--muted);text-decoration:line-through}
+.progress-bar{
+  display:flex;align-items:center;gap:14px;flex-wrap:wrap;
+  margin:14px 0 4px;padding:14px 16px;background:var(--surface);
+  border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow-soft);
+}
+.progress-count{color:var(--muted);font-size:14.5px;font-weight:600}
+.progress-count b{color:var(--accent)}
+.btn{
+  font-family:var(--sans);font-size:14px;font-weight:600;padding:10px 16px;
+  border-radius:10px;border:1px solid var(--border);background:var(--bg);
+  color:var(--text);cursor:pointer;min-height:44px;
+}
+.btn:hover{border-color:var(--accent);color:var(--accent)}
+
+/* ---------- Search highlight & filtering ---------- */
+mark.search-hl{background:#FCE2A6;color:inherit;border-radius:3px;padding:0 1px}
+.hidden{display:none !important}
+.no-results{padding:30px 4px;color:var(--muted);font-style:italic;font-size:16px}
+
+/* ---------- Back to top ---------- */
+#to-top{
+  position:fixed;right:22px;bottom:22px;z-index:30;display:none;
+  align-items:center;gap:6px;background:var(--accent);color:#fff;border:none;
+  border-radius:999px;padding:12px 17px;font-family:var(--sans);font-size:14px;
+  font-weight:600;cursor:pointer;box-shadow:var(--shadow);
+}
+#to-top:hover{background:#A8431F}
+#to-top.show{display:inline-flex}
+
+/* ---------- Overlay (mobile) ---------- */
+.overlay{display:none;position:fixed;inset:var(--topbar-h) 0 0 0;background:rgba(42,36,32,.42);z-index:35}
+.overlay.show{display:block}
+
+/* ---------- Responsive ---------- */
+@media (max-width:900px){
+  .hamburger{display:inline-flex}
+  .sidebar{
+    transform:translateX(-100%);transition:transform .22s ease;z-index:45;
+    width:min(82vw,300px);box-shadow:var(--shadow);
+  }
+  .sidebar.open{transform:translateX(0)}
+  main{margin-left:0}
+}
+@media (max-width:560px){
+  .brand{display:none}
+  .search-wrap{max-width:none}
+}
+@media (max-width:420px){
+  body{font-size:16px}
+  main{padding:22px 16px 110px}
+  .section-title{font-size:26px}
+  .section-body h2{font-size:21px}
+  .section-body h3{font-size:19px}
+  .topbar{padding:0 12px;gap:10px}
+}
+
+/* ---------- Print ---------- */
+@media print{
+  .topbar,.sidebar,#to-top,.overlay,.hamburger,.search-wrap,.progress-bar{display:none !important}
+  main{margin:0;padding:0}
+  .wrap{max-width:none}
+  pre,blockquote,.card,.table-wrap{box-shadow:none}
+  a{color:var(--text);text-decoration:none}
+  .section{border-top:none}
+  body{font-size:12pt;background:#fff}
+}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <button class="hamburger" id="hamburger" aria-label="Open navigation" aria-expanded="false">&#9776;</button>
+  <h1 class="brand">Claude Code <span>Command Center</span></h1>
+  <div class="search-wrap">
+    <input id="search" type="search" placeholder="Search the kit&hellip;" aria-label="Search" autocomplete="off">
+    <button id="search-clear" aria-label="Clear search">&#10005;</button>
+  </div>
+</header>
+
+<nav class="sidebar" id="sidebar" aria-label="Sections"></nav>
+<div class="overlay" id="overlay"></div>
+
+<main>
+  <div class="wrap" id="content">
+    <p class="intro">Your offline, searchable guide to Claude Code Desktop. Use the sidebar to jump around, the search box to find anything, and the Practice Plan to track your progress.</p>
+    <div id="sections"></div>
+    <div class="no-results hidden" id="no-results">No matches. Try a different word, or clear the search.</div>
+  </div>
+</main>
+
+<button id="to-top" aria-label="Back to top">&#8593; Top</button>
+
+<!-- ===================== SOURCE CONTENT (markdown, rendered by the script below) ===================== -->
+<script type="text/markdown" id="md-01">
+# 01 — Start Here
+
+Welcome. This is your personal Claude Code learning kit. It was built to take you from "I've poked at it a little" to "I build useful things with it every week" — without needing to know how to code.
+
+## How to use this kit
+
+- **Read it in order the first time.** The sections build on each other.
+- **Come back to it like a reference.** When you forget what a "skill" is or when to use Plan mode, jump to that part.
+- **Do the Practice Plan (section 08).** Reading teaches you the words; building teaches you the tool. Check off items as you go.
+- **Keep the markdown files.** They double as real, reusable assets — especially `CLAUDE.md`, which is a working starter file you can copy into any project.
+
+## The one-paragraph version of what Claude Code is
+
+Claude Code is an AI assistant that lives on your computer and can actually *do things*: read your files, write and change files, run commands, search the web, and check its own work — not just chat about it. You describe what you want in plain English; it figures out the steps and does them, asking your permission along the way. It's called a "coding tool," but it can help with anything you'd do on a computer through files and commands: trackers, summaries, plans, research, documents, simple web pages, and more.
+
+## The mental model to hold onto
+
+Everything Claude Code does follows one loop:
+
+> **Gather context → Take action → Verify results → repeat until done.**
+
+Think of it like a capable assistant who looks things up, does the work, checks it, and fixes mistakes — over and over — while you watch or step away. You can interrupt and steer at any moment.
+
+## Your learning roadmap (4 levels)
+
+You don't need to learn everything at once. Add skills as you hit the moment you need them.
+
+### Level 1 — Drive the car (Day 1–3)
+Goal: feel safe and in control.
+- The three tabs (Chat, Code, Cowork) and which to use.
+- The agentic loop.
+- Permission modes + Plan mode (your safety steering wheel).
+- Checkpoints (how to undo anything).
+- Talking to it in plain English.
+- **First win:** have it organize a messy folder or turn a few quotes into a summary table.
+
+### Level 2 — Make it remember you (Week 1)
+Goal: stop repeating yourself.
+- `CLAUDE.md` and auto memory (standing instructions it reads every time).
+- Attaching files and screenshots.
+- The Desktop panes: diff view, preview, terminal, file editor.
+- Output styles (turn it into a non-coding assistant: planner, writer, analyst).
+- **First win:** a `CLAUDE.md` that captures how *you* like things done.
+
+### Level 3 — Teach it your routines (Week 2–3)
+Goal: turn repeated tasks into one-word commands.
+- Skills (`/your-command`) — your saved playbooks.
+- The Prompt Library — knowing *what* to ask.
+- Scheduled tasks and `/loop` — work that repeats on a timer.
+- Connecting one external tool with MCP (you already have connectors like Gmail, Google Drive, Notion).
+- **First win:** a `/weekly-review` skill you run every Monday.
+
+### Level 4 — Build small systems (Week 3+)
+Goal: combine features into tools that save you real time.
+- Subagents (helpers that do side-work without cluttering your main chat).
+- Hooks (things that happen automatically, every time).
+- Worktrees and computer use (advanced, optional).
+- **First win:** build one of the 5 Build Blueprints (section 06).
+
+## How to read the rest of this kit
+
+- **02 Core Concepts** — the ideas everything else rests on.
+- **03 Chat vs Code vs Cowork** — which tool for which job.
+- **04 Feature Library** — every major feature: what it is, when to use it, when *not* to, and what to ask.
+- **05 Desktop Guide** — the buttons, panes, and modes in the Code tab.
+- **06 Build Blueprints** — 5 ready-to-build systems tailored to you.
+- **07 Prompt Library** — copy-paste prompts for real situations.
+- **08 Practice Plan** — a week-by-week path with checkboxes.
+- **09 Glossary** — plain-English definitions of every term.
+
+> **A note on your plan:** You're on **Claude Pro**. Most things in this kit work on Pro. A few are limited to Team/Enterprise (like Claude Code's shareable "artifacts"), and a few are Pro/Max-only (like computer use). Every feature in section 04 is tagged so you always know what you can use.
+
+Let's go. Next: **02 — Core Concepts.**
+</script>
+
+<script type="text/markdown" id="md-02">
+# 02 — Core Concepts
+
+These are the ideas everything else rests on. Read this once slowly; you'll refer back to it often. Each concept has a plain-English explanation and a "why it matters to you."
+
+---
+
+## 1. The agentic loop
+
+When you give Claude Code a task, it works in a repeating cycle of three phases:
+
+1. **Gather context** — it reads files, searches, looks things up.
+2. **Take action** — it edits files, runs commands, creates things.
+3. **Verify results** — it checks its own work (runs a test, re-reads, compares to what you asked).
+
+Then it repeats, course-correcting as it learns, until the task is done. You're part of the loop too: you can interrupt at any point to redirect it.
+
+**Why it matters to you:** This is the difference between a chatbot (talks, then waits for you) and an agent (does the work and checks it). When a task goes sideways, remember the loop — usually the fix is giving it *better context* or *a clearer way to check its work*.
+
+---
+
+## 2. Tools
+
+A plain language model can only produce text. **Tools** are what let Claude Code *act*. The built-in tools fall into five groups:
+
+- **File operations** — read, edit, create, rename, reorganize files.
+- **Search** — find files and search inside them.
+- **Execution** — run commands, scripts, and (for coders) tests.
+- **Web** — search the web and fetch pages and docs.
+- **Code intelligence** — understand code structure (mostly relevant for programming).
+
+**Why it matters to you:** Most of what you'll do uses file operations, search, and web. You don't need to know the tool names — Claude picks them. Just know that "it can read and write my files and search the web" is real, and that's where its power comes from.
+
+---
+
+## 3. Permission modes — your safety steering wheel
+
+This is the most important safety idea. You control how much Claude can do without asking. The modes:
+
+| Mode | What it does | When to use it |
+|---|---|---|
+| **Ask permissions** (default) | Asks before every file edit or command; you approve each one | When you're new, or doing something important. **Start here.** |
+| **Auto accept edits** | Edits files (and simple file commands like making folders) without asking; still asks before other commands | When you trust the task and want speed |
+| **Plan mode** | Explores and writes a *plan* but does **not** change your files | Complex tasks where you want to see the approach first |
+| **Auto** | Acts on everything with background safety checks (research preview) | Once you're comfortable and want fewer prompts |
+| **Bypass permissions** | No prompts at all | Only in sandboxes/throwaway environments — **avoid for now** |
+
+In the Desktop Code tab, switch modes with the mode selector next to the send button (shortcut: `Cmd/Ctrl+Shift+M`).
+
+**Why it matters to you:** You are never not in control. New or unsure? Ask permissions. Want a safe look before it touches anything? Plan mode. This is what makes experimenting safe.
+
+---
+
+## 4. Checkpoints — the undo button
+
+Before Claude edits any file, it saves a snapshot. If something goes wrong, you can **rewind** to a previous state (in the CLI, press `Esc` twice; in Desktop, ask it to undo or use the diff view to reject changes). Checkpoints cover *file changes only* — they can't undo things that affect the outside world (sending an email, deleting from a database), which is exactly why Claude asks before doing those.
+
+**Why it matters to you:** Mistakes are cheap. You can let Claude try things knowing you can roll back file changes. This is permission to experiment.
+
+---
+
+## 5. The context window — Claude's short-term memory
+
+Everything in your current conversation — your messages, the files it read, command outputs, your `CLAUDE.md` — sits in a limited "context window." As you work, it fills up. When it gets full, performance drops: Claude can start forgetting earlier instructions.
+
+What you do about it:
+- Keep standing rules in `CLAUDE.md` (loaded fresh every session) instead of relying on a long chat.
+- Run `/context` to see what's using space.
+- Start a fresh session (or use `/compact`) for a new task instead of one endless conversation.
+
+**Why it matters to you:** If Claude starts "forgetting" what you told it 30 minutes ago, the context window is probably full. The fix is structure (put rules in `CLAUDE.md`), not repeating yourself.
+
+---
+
+## 6. Sessions — each conversation is its own world
+
+Each conversation is a **session** tied to a folder, with its own history and its own context window. Sessions are independent: a new session starts fresh and does **not** remember the last one's chat. You can run several sessions side by side (e.g., one for the wedding folder, one for a work tracker).
+
+Two things carry knowledge across sessions:
+- **`CLAUDE.md`** (instructions you write).
+- **Auto memory** (notes Claude writes itself — see next).
+
+**Why it matters to you:** Don't expect a brand-new session to remember yesterday's chat. Put anything that should persist into `CLAUDE.md`.
+
+---
+
+## 7. Memory — how it remembers across sessions
+
+Two systems, both loaded at the start of every conversation:
+
+- **`CLAUDE.md`** — *you* write it. Plain-text standing instructions: how you like things done, your conventions, your "always do X" rules. This is the single highest-leverage thing a beginner can set up.
+- **Auto memory** — *Claude* writes it. As you correct it and it learns your preferences and useful commands, it saves notes per project so it doesn't re-learn them every time.
+
+Keep `CLAUDE.md` short (aim under ~200 lines) and specific. Long, bloated files make Claude *ignore* your instructions. Rule of thumb for each line: "Would removing this cause Claude to make a mistake?" If not, cut it.
+
+**Why it matters to you:** A good `CLAUDE.md` is the difference between re-explaining yourself every day and being understood instantly. Section 06 and the included `CLAUDE.md` file give you a working starter.
+
+---
+
+## 8. The "extend it" layer (a preview)
+
+Once the basics click, you can extend Claude Code. You'll learn these in the Feature Library (section 04); here's the one-line version of each so the words aren't scary later:
+
+- **Skill** — a saved playbook you trigger with `/name` (e.g., `/weekly-review`).
+- **Subagent** — a helper that does a side-task in its own space and reports back a summary (keeps your main chat clean).
+- **MCP** — a way to connect Claude to outside tools (Gmail, Google Drive, Notion, a database).
+- **Hook** — something that runs automatically on an event (e.g., "every time a file is saved, do X").
+- **Plugin** — a bundle of the above that you can install in one step.
+
+**The golden rule of extending:** don't set up everything up front. Add each one *at the moment a trigger appears* — e.g., "I've typed this same prompt three times" → make it a skill. Section 04 lists the exact triggers.
+
+---
+
+## Quick self-check
+
+You understand the core if you can answer:
+- What are the three phases of the loop? *(gather context, take action, verify)*
+- Which permission mode is safest for a beginner? *(Ask permissions)*
+- How do you undo a file change? *(checkpoints / rewind / reject in diff view)*
+- Where do you put rules you want remembered every session? *(`CLAUDE.md`)*
+
+Next: **03 — Chat vs Code vs Cowork.**
+</script>
+
+<script type="text/markdown" id="md-03">
+# 03 — Chat vs Code vs Cowork
+
+One of the most confusing things at the start is that "Claude" shows up in a few different places. Here's the clean version.
+
+## The big picture
+
+The **Claude Desktop app has three tabs**:
+
+- **Chat** — normal conversation with Claude.
+- **Code** — this is **Claude Code**: the agent that reads and writes files and runs commands on a project folder.
+- **Cowork** — longer, hands-off agentic work and "Dispatch" tasks (you hand off a job and check back).
+
+So when people say **"Claude Code Desktop," they mean the Code tab.** That's where everything in this kit happens.
+
+## The simplest way to choose
+
+| If you want to… | Use |
+|---|---|
+| Ask a question, brainstorm, write an email, get advice | **Chat** |
+| Create/organize/change actual files in a folder, build a tracker or web page, run commands, have it check its own work | **Code** (Claude Code) |
+| Hand off a bigger, longer job and walk away, then review the result | **Cowork** |
+
+## Compared side by side
+
+| | Chat | Code (Claude Code) | Cowork |
+|---|---|---|---|
+| **Works on your files?** | No (you paste things in) | **Yes** — reads/writes a project folder | Yes (longer agentic jobs) |
+| **Runs commands?** | No | **Yes** | Yes |
+| **Checks its own work?** | No | **Yes** (the verify loop) | Yes |
+| **Best for** | Thinking, writing, answers | Building and changing things | Long, unattended tasks |
+| **Mental model** | A smart colleague to talk to | A capable assistant doing work at your desk | An assistant you delegate a project to |
+
+## How they relate (don't overthink it)
+
+Under the hood, Claude Code's engine is the same wherever you use it (terminal, Code tab, VS Code, web). The *tab* just changes how you see and interact with it. Your `CLAUDE.md` files, settings, and connected tools follow you across them.
+
+## Concrete examples for you
+
+- **"Help me word a firm-but-polite email to a late vendor."** → **Chat.** (No files needed; you just want the wording.)
+- **"Take these three freight quote PDFs and build me a comparison table, then save it."** → **Code.** (It needs to read files and create a file.)
+- **"Go through this whole folder of 40 vendor emails, pull out every promised delivery date, and make me a tracker."** → **Code** (or **Cowork** if it's long and you want to walk away).
+- **"Draft our wedding budget spreadsheet and keep it updated as I add costs."** → **Code.** (It maintains a real file over time.)
+
+## A rule of thumb
+
+> If the answer is **words on a screen**, that's **Chat**.
+> If the answer is **a file created or changed on your computer**, that's **Code**.
+> If it's a **long job you'd rather not babysit**, that's **Cowork**.
+
+Next: **04 — Feature Library.**
+</script>
+
+<script type="text/markdown" id="md-04">
+# 04 — Feature Library
+
+This is the heart of the kit. Every major Claude Code feature, in plain English, with **when to use it**, **when NOT to use it**, **what to ask Claude Code**, **what it combines with**, and a **Pro-plan tag**.
+
+## How to read the Pro tags
+
+- **[Pro: ✅]** — works on your Claude Pro plan.
+- **[Pro: ⚠️]** — works on Pro, but it's a research preview / experimental / needs turning on, and may change.
+- **[Pro: ❌]** — not available on Pro (needs Team or Enterprise).
+
+## The golden rule (when to add each feature)
+
+Don't set everything up in advance. Add a feature the moment its trigger appears:
+
+| The moment you notice… | Add this |
+|---|---|
+| Claude gets the same convention or fact wrong twice | A line in **CLAUDE.md** |
+| You keep typing the same prompt to start a task | A **skill** (`/your-command`) |
+| You keep pasting the same multi-step checklist | A **skill** |
+| You keep copying data out of a tool Claude can't see | An **MCP** connection |
+| A side-task floods your chat with output you won't reread | A **subagent** |
+| You want something to happen every time, automatically | A **hook** |
+| A second project needs the same setup | A **plugin** |
+
+---
+
+# Level 1 — Beginner features
+
+### Permission modes & Plan mode `[Pro: ✅]`
+**What:** Your control over how much Claude does without asking. (Full table in section 02.) Plan mode is the standout: Claude explores and proposes a plan **without changing your files**.
+**When to use:** Ask permissions when new or doing something important. Plan mode for anything complex or unfamiliar — review the plan, then switch to editing.
+**When NOT to use:** Skip Plan mode for tiny, obvious tasks (fix a typo, rename one thing) — it just adds overhead. If you could describe the change in one sentence, skip the plan.
+**What to ask:** *"Switch to plan mode. Read this folder and propose how you'd build a vendor tracker before changing anything."*
+**Combines with:** Everything. The standard pro move is **Plan mode → review → Auto accept edits → build.**
+
+### Checkpoints / undo `[Pro: ✅]`
+**What:** Every file edit is snapshotted so you can rewind.
+**When to use:** Always on automatically. Lean on it to experiment fearlessly.
+**When NOT to use:** Don't rely on it for outside-world actions (emails, deletions in other apps) — those can't be undone, which is why Claude asks first.
+**What to ask:** *"Undo your last change"* or, in the diff view, reject the change.
+**Combines with:** Auto accept edits (move fast, knowing you can roll back files).
+
+### CLAUDE.md & memory `[Pro: ✅]`
+**What:** A plain-text file of standing instructions Claude reads at the start of every session. The single highest-leverage setup for a beginner.
+**When to use:** For anything you'd otherwise re-explain — how you like things done, your conventions, key facts, "always do X / never do Y" rules. Run `/init` to generate a starter, then refine.
+**When NOT to use:** Don't put long reference docs or one-off, sometimes-only instructions here (those belong in a **skill**). Keep it under ~200 lines — bloated files get ignored.
+**What to ask:** *"Run /init"* … then *"Add to CLAUDE.md: always show me a plan before editing files, and write dates as DD-MMM-YYYY."*
+**Combines with:** Skills (CLAUDE.md = always-on rules; skills = on-demand playbooks).
+
+### Auto memory `[Pro: ✅]`
+**What:** Notes Claude writes *itself* as it learns your preferences and useful commands, saved per project across sessions.
+**When to use:** It's automatic. Just correct Claude naturally and it remembers.
+**When NOT to use:** Don't depend on it for hard rules — write those in CLAUDE.md, which you control.
+**What to ask:** *"Remember that I prefer summaries as tables, not paragraphs."*
+**Combines with:** CLAUDE.md (your rules) + auto memory (its learned notes).
+
+### Attaching files & @mentions `[Pro: ✅]`
+**What:** Bring outside context into a prompt: type `@filename` to add a file, or attach/drag-drop images, PDFs, and screenshots.
+**When to use:** Whenever the task involves a specific file or a picture (a screenshot of a bug, a design, a scanned quote).
+**When NOT to use:** No need to attach files already inside the project folder you opened — Claude can find them.
+**What to ask:** *"Here's a screenshot of the error [paste]. What's going wrong?"* or *"Summarize @vendor-quote.pdf into a table."*
+**Combines with:** Everything; it's how you feed the "gather context" phase.
+
+### Output styles `[Pro: ✅]`
+**What:** Change Claude Code's role, tone, and default format. You can even drop the built-in coding instructions to turn it into a **writing assistant, planner, or data analyst** — perfect for non-coding work. Built-in styles include **Explanatory** (teaches as it works) and **Learning** (asks you to fill in small pieces). Set with `/config` → Output style.
+**When to use:** When you keep re-asking for the same voice/format, or when you're not doing software at all (wedding planning, procurement summaries).
+**When NOT to use:** Don't bother for a one-off; just ask for the format you want in the prompt.
+**What to ask:** *"Run /config and set output style to Explanatory."* For non-coding work, make a custom style that leaves out coding instructions (the Desktop Guide shows how).
+**Combines with:** CLAUDE.md (project facts) — output style sets *how it talks*, CLAUDE.md sets *what it knows*.
+
+---
+
+# Level 2 — Intermediate features
+
+### Skills (your saved playbooks) `[Pro: ✅]`
+**What:** A `SKILL.md` file with instructions Claude can run. You trigger it with `/skill-name`, or Claude loads it automatically when relevant. Custom commands and skills are now the same thing.
+**When to use:** When you keep pasting the same checklist or multi-step procedure, or a CLAUDE.md section has grown into a *procedure* rather than a *fact*. Great for `/weekly-review`, `/compare-quotes`, `/validate-idea`.
+**When NOT to use:** For simple always-true facts (those go in CLAUDE.md), or a truly one-time task.
+**What to ask:** *"Create a skill called weekly-review that pulls my tasks and drafts a Monday plan. Save it so I can run it with /weekly-review."*
+**Combines with:** Subagents (a skill can hand work to subagents), MCP (a skill teaches Claude how to use a connected tool well).
+**Note:** There are also handy **bundled skills** built in, like `/loop`, `/debug`, and `/code-review`.
+
+### Subagents (helpers that keep your chat clean) `[Pro: ✅]`
+**What:** A helper Claude spawns to do a side-task in its **own separate space**; it returns just a summary, so your main conversation doesn't get cluttered.
+**When to use:** When a side-task would flood your chat with output you won't reread (reading 40 files, big web research), or to run a few independent tasks in parallel.
+**When NOT to use:** For small tasks where you want to see the work, or when you only have one quick thing to do.
+**What to ask:** *"Use a subagent to research three POS systems and bring back a one-paragraph summary of each."*
+**Combines with:** Skills, worktrees (subagents can each work in isolation).
+
+### MCP (connect outside tools) `[Pro: ✅]`
+**What:** A standard way to connect Claude Code to external services so it can read and act in them — Gmail, Google Drive, Notion, Linear, databases, and more. (You already have several connectors available.)
+**When to use:** When you keep copying data by hand out of a tool Claude can't see. Connect it once, then Claude can pull from it directly.
+**When NOT to use:** If the data already lives in a file in your folder, you don't need a connector. Don't connect tools you don't actually need a task to touch.
+**What to ask:** *"Using my Google Drive connection, find the latest freight rate sheet and summarize the changes."*
+**Combines with:** Skills (MCP gives the connection; a skill teaches the workflow), routines/scheduled tasks (automated jobs that use a connector).
+
+### Scheduled tasks & `/loop` `[Pro: ✅]`
+**What:** Ways to repeat work on a timer **within your machine/session**. `/loop` repeats a prompt within a session for quick polling. **Desktop scheduled tasks** run on *your computer* on a schedule, with access to your local files.
+**When to use:** Recurring local work — "every weekday morning, draft my plan from my tasks folder," or polling something until it changes.
+**When NOT to use:** For one-off tasks, or if your computer will be off when it needs to run (then consider routines, below).
+**What to ask:** *"Set up a desktop scheduled task that runs every weekday at 8am and drafts my daily plan from my /planning folder."*
+**Combines with:** Skills (schedule a `/weekly-review` skill), MCP.
+
+### Routines (cloud automation) `[Pro: ⚠️]`
+**What:** Saved jobs that run on **Anthropic's cloud**, so they keep going even when your laptop is off. They can run on a schedule, on an API call, or on GitHub events. Create at `claude.ai/code/routines`, in the Desktop app, or with `/schedule`.
+**When to use:** Unattended, repeatable work you want running 24/7 — **but note routines work against GitHub repositories** and need "Claude Code on the web" enabled.
+**When NOT to use:** For plain local folders (your wedding or personal lists) that aren't in a GitHub repo — use **Desktop scheduled tasks** instead. It's a research preview, so expect changes.
+**What to ask:** *"/schedule a nightly job that reviews new pull requests in my repo."*
+**Combines with:** MCP connectors, skills committed to the repo.
+
+### Plugins `[Pro: ✅]`
+**What:** A bundle of skills, hooks, subagents, and connectors you can install in one step. Browse and install from marketplaces.
+**When to use:** When you want a ready-made setup, or to reuse the same setup across projects.
+**When NOT to use:** Early on — learn the pieces first so you know what a plugin is actually adding.
+**What to ask:** *"What plugins are available, and what would help a non-coder doing project tracking?"*
+**Combines with:** Everything (it's a packaging layer).
+
+### Remote control `[Pro: ✅]`
+**What:** Continue a **local** session from your phone, tablet, or any browser. (Needs a claude.ai subscription — Pro qualifies.)
+**When to use:** To check on or steer a task from your phone after starting it at your desk.
+**When NOT to use:** When you simply want to start fresh on mobile (use the web/iOS app for that).
+**What to ask:** Start a session on desktop, then open it via Remote Control from your phone to watch or nudge it.
+**Combines with:** Long-running tasks, scheduled work.
+
+### VS Code & the CLI `[Pro: ✅]`
+**What:** Other places to run the same Claude Code engine — the VS Code extension (inline diffs, @-mentions) and the terminal CLI (most powerful, scriptable).
+**When to use:** VS Code if you ever edit code in it. CLI when you're comfortable and want speed/automation.
+**When NOT to use:** As a non-coder, you can happily stay in the Desktop Code tab. These are optional.
+**What to ask:** N/A — these are environments, not in-chat actions.
+**Combines with:** Everything; your CLAUDE.md and settings follow you across them.
+
+---
+
+# Level 3 — Advanced features (optional; some are coder-focused)
+
+### Hooks (automatic actions) `[Pro: ✅]`
+**What:** A command/script that fires automatically on an event (e.g., "after every file edit, run X" or "block this dangerous command"). Unlike a CLAUDE.md rule (a request), a hook is *enforcement* — it always fires.
+**When to use:** When something must happen the same way every time without Claude deciding — formatting, logging, notifications, blocking unsafe actions.
+**When NOT to use:** For anything that needs judgment (that's a skill). Hooks are technical to set up — fine to skip as a beginner.
+**What to ask:** *"Help me set up a hook that notifies me when a long task finishes."*
+**Combines with:** MCP (a hook can trigger an external action), skills.
+
+### Goal (`/goal`) `[Pro: ✅]`
+**What:** Set a finish condition and Claude keeps working across turns until it's met, checking itself after each turn. *(Needs Claude Code v2.1.139+.)*
+**When to use:** Bigger jobs with a clear "done" you can describe — "keep going until every quote in this folder is in the tracker."
+**When NOT to use:** Vague tasks with no checkable end state.
+**What to ask:** *"/goal every PDF in /quotes has a row in tracker.csv"*
+**Combines with:** Subagents, scheduled work.
+
+### Deep links `[Pro: ✅]`
+**What:** A clickable `claude-cli://` link that opens Claude Code in the right folder with a prompt pre-filled. *(Needs v2.1.91+.)*
+**When to use:** To make a one-click starting point for a task you do often, embedded in a note or doc.
+**When NOT to use:** Rarely needed early on.
+**What to ask:** *"Build me a deep link that opens my wedding folder with a 'update the budget' prompt."*
+**Combines with:** Your skills and routines.
+
+### Worktrees (parallel, isolated work) `[Pro: ✅]`
+**What:** Run multiple sessions at once without their file changes colliding, by giving each its own isolated copy. In the Desktop app, every new session gets one automatically.
+**When to use:** When you want two tasks going at once on the same project without interference. (Mostly a coding convenience.)
+**When NOT to use:** For separate, unrelated folders — just open separate sessions.
+**What to ask:** *"Work on this in a worktree so it doesn't touch my other session."*
+**Combines with:** Subagents, agent teams.
+
+### Computer use (Claude controls your screen) `[Pro: ⚠️]`
+**What:** Claude can open apps, click, type, and see your screen to operate tools that have no other way in. **Research preview on macOS and Windows, Pro/Max only, off by default** — you must enable it in Settings (and grant permissions on Mac).
+**When to use:** As a last resort for GUI-only tasks nothing else can reach. Claude prefers connectors, the terminal, or the browser first.
+**When NOT to use:** When a connector, command, or browser tool can do it (faster and safer). Be cautious — it acts on your real desktop.
+**What to ask:** *"Enable computer use, then open [app] and do X."* (It'll prompt you to turn it on.)
+**Combines with:** Connectors (it falls back to screen control only when nothing more precise fits).
+
+### Agent teams & background agents (agent view) `[Pro: ⚠️]`
+**What:** Ways to run many sessions at once. **Agent view** lets you dispatch and monitor several background sessions from one screen (research preview). **Agent teams** are multiple coordinated sessions that message each other (experimental, **disabled by default**).
+**When to use:** Big jobs you'd split into parallel pieces. Mostly for power users and coders.
+**When NOT to use:** Early on. Master single sessions and subagents first.
+**What to ask:** N/A for beginners.
+**Combines with:** Worktrees, subagents, workflows.
+
+### Channels `[Pro: ✅]`
+**What:** Push outside messages, alerts, and webhooks *into* a running session (from an MCP server) so Claude can react while you're away.
+**When to use:** Advanced live-monitoring setups.
+**When NOT to use:** As a beginner — skip until you have a specific need.
+**Combines with:** MCP, hooks, routines.
+
+### Headless mode / Agent SDK `[Pro: ✅]`
+**What:** Run Claude Code programmatically (from scripts or code) for fully custom automations.
+**When to use:** When you can write or generate scripts and want Claude Code embedded in them. Developer territory.
+**When NOT to use:** As a non-coder doing interactive work.
+**Combines with:** CI/CD, custom tools.
+
+### Large codebases & checkpointing internals `[Pro: ✅]`
+**What:** Settings (nested CLAUDE.md files, code intelligence) for huge programming projects, plus deeper checkpoint controls.
+**When to use:** Only relevant if you work in a big software repo. Safe to ignore for your use cases.
+
+---
+
+# Not available on your plan
+
+### Artifacts (Claude Code) `[Pro: ❌]`
+**What:** A way for Claude Code to publish its output as a live, shareable interactive web page at a private claude.ai URL.
+**Status on Pro:** **Not available** — requires Team or Enterprise (and it's in beta).
+**Your workaround:** Have Claude Code build a plain **`index.html`** file in your folder (exactly what this kit does). You can open it in any browser, on desktop or phone, and it's yours forever — no plan needed.
+
+---
+
+## How features combine (the real power)
+
+| Pattern | How it works | Example for you |
+|---|---|---|
+| **CLAUDE.md + Skills** | Always-on rules + on-demand playbooks | CLAUDE.md says "format dates as DD-MMM-YYYY"; `/compare-quotes` runs your quote-comparison steps |
+| **Skill + MCP** | Connection + know-how | MCP connects Google Drive; a skill knows which sheet to pull and how to summarize it |
+| **Skill + Subagent** | A playbook that delegates | `/validate-idea` spawns subagents to research market, costs, and competitors in parallel |
+| **Scheduled task + Skill** | Automation + playbook | A weekday task runs your `/daily-plan` skill every morning |
+| **Hook + MCP** | Automatic external action | When a task finishes, a hook posts a note to your notes app |
+
+Next: **05 — Desktop Guide.**
+</script>
+
+<script type="text/markdown" id="md-05">
+# 05 — Desktop Guide
+
+This is your tour of the **Code tab** in the Claude Desktop app — the buttons, panes, and modes you'll actually use. (Reminder: "Claude Code Desktop" = the Code tab.)
+
+## Starting a session
+
+Before your first message, set four things in the prompt area:
+
+1. **Environment** — where Claude runs. Pick **Local** (your machine — the default and what you want for personal/work folders). Other options are Remote (cloud) and SSH (a remote machine you manage).
+2. **Project folder** — the folder Claude works in. Point it at the right folder (e.g., your wedding folder or a work tracker folder).
+3. **Model** — pick from the dropdown. Sonnet handles most tasks well; you can switch mid-session.
+4. **Permission mode** — how much autonomy Claude has. **Start with "Ask permissions."**
+
+Type your task, press **Enter**. Each session tracks its own folder, history, and changes independently. The sidebar lists your sessions, and you can run several in parallel.
+
+## The prompt box
+
+- Type what you want; press **Enter** to send.
+- **Interrupt anytime:** click the stop button to halt immediately, or type a correction and press Enter to steer without stopping.
+- The **+** button gives you file attachments, skills, connectors, and plugins.
+- **@mention** a file to add it to context (type `@` then the filename). Attach or drag-and-drop images, PDFs, and screenshots for things like bug screenshots or scanned documents.
+
+## Permission modes (in Desktop)
+
+Switch anytime with the mode selector next to the send button (`Cmd/Ctrl+Shift+M`):
+
+- **Ask permissions** — asks before edits/commands; you see a diff and accept/reject. *Recommended for new users.*
+- **Auto accept edits** — edits files and runs simple file commands without asking; still asks before other commands.
+- **Plan mode** — explores and proposes a plan without editing your files.
+- **Auto** — acts with background safety checks (enable in Settings → Claude Code; research preview).
+- **Bypass permissions** — no prompts; sandboxes only. Avoid.
+
+> **Best-practice flow:** start complex tasks in **Plan mode** so Claude maps out an approach; once you approve, switch to **Auto accept edits** to execute.
+
+## The panes (your workspace)
+
+The Code tab is built around panes you can drag to arrange: **chat, diff, preview, terminal, file editor, plan, tasks, and subagent**. Open more from the **Views** menu. Resize by dragging edges; close the focused pane with `Cmd/Ctrl+\`.
+
+### Diff view — review what changed
+After Claude edits files, a `+12 -1` indicator appears. Click it to open the diff (file list on the left, changes on the right).
+- **Comment on a line:** click the line, type feedback, press Enter. Submit all comments with `Cmd/Ctrl+Enter`. Claude reads them and revises.
+- **Review code:** click **Review code** to have Claude check its own changes for real bugs (it focuses on logic errors, security, and obvious bugs — not style nitpicks).
+
+### Preview pane — see it running
+Claude can start a dev server and open an embedded browser to verify changes. It can also **open static HTML files, PDFs, images, and videos** directly — click an HTML/PDF/image/video path in chat to preview it. **This is exactly how you'll view the `index.html` learning page this kit builds.**
+
+### Terminal & file editor
+- **Integrated terminal** (`Ctrl+\``): run commands alongside the session; shares the same folder and environment as Claude. (Local sessions only.)
+- **File pane:** click a file path to open it, make small edits, click **Save**. (Local/SSH sessions.)
+
+### View modes (how much detail you see)
+Switch with `Ctrl+O`:
+- **Normal** — tool calls collapsed into summaries (default).
+- **Verbose** — every step Claude takes (use when debugging why it did something).
+- **Summary** — only final responses and changes (use when scanning multiple sessions).
+
+## Handy keyboard shortcuts (Code tab)
+
+| Shortcut (Mac / Windows) | Action |
+|---|---|
+| `Cmd/Ctrl + /` | Show all shortcuts |
+| `Cmd/Ctrl + N` | New session |
+| `Cmd/Ctrl + W` | Close session |
+| `Ctrl + Tab` | Next session |
+| `Esc` | Stop Claude's response |
+| `Cmd/Ctrl + Shift + D` | Toggle diff pane |
+| `Cmd/Ctrl + Shift + P` | Toggle preview pane |
+| `Ctrl + \`` | Toggle terminal |
+| `Cmd/Ctrl + Shift + M` | Permission mode menu |
+| `Cmd/Ctrl + Shift + I` | Model menu |
+
+> Note: terminal-style shortcuts like `Shift+Tab` to cycle modes do **not** apply in Desktop — use the menus/shortcuts above.
+
+## Checking your usage
+
+Click the **usage ring** next to the model picker to see your context-window usage (per session) and your plan usage for the period (shared across all your Claude Code surfaces). Useful on Pro so you can see how much headroom you have.
+
+## Computer use (Pro/Max, optional)
+
+`[Pro: ⚠️ research preview, off by default, macOS/Windows]`
+Lets Claude open apps, click, type, and see your screen for tasks nothing else can reach (native apps, GUI-only tools). Turn it on in **Settings → Claude Code** (on Mac, also grant Accessibility and Screen Recording). Claude prefers connectors, the terminal, and the browser first; screen control is the last resort. It runs on your *real* desktop, so only approve actions you understand.
+
+## Scheduled work on Desktop
+
+- **Desktop scheduled tasks** run on **your machine** (great for local folders). Create them from the **Routines** sidebar → New routine → choose **Local**.
+- **Routines** (choose **Remote**) run in the cloud and keep going when your laptop is off — but they work against GitHub repos and need Claude Code on the web. For your local wedding/personal folders, prefer **Local** (Desktop scheduled tasks).
+
+## Using it from your phone
+
+Two simple options:
+1. **Sync the folder** with a cloud-storage app (e.g., put `claude-code-academy/` in a synced folder) and open `index.html` in your phone's browser. The learning page is fully responsive.
+2. **Remote Control** — start a session on desktop, then open it from your phone's browser or the Claude mobile app to watch or steer it. (Works with your Pro subscription.)
+
+## Coming from anywhere else
+Your `CLAUDE.md`, settings, and connected tools work the same across the CLI, VS Code, web, and Desktop — the Code tab just gives you the visual panes, diff review, and preview.
+
+Next: **06 — Build Blueprints.**
+</script>
+
+<script type="text/markdown" id="md-06">
+# 06 — Build Blueprints
+
+Five systems you can build with Claude Code, tailored to your goals and ordered by your priorities: **personal productivity first, then life projects (wedding & side hustles), then work, then money.** Each one lists what it is, why it helps, the exact prompts to build it, and what to watch out for.
+
+> **How to use a blueprint:** open the Code tab, create or pick a folder for it, start in **Plan mode**, paste the "Build it" prompt, review the plan, approve, then let it build. Everything stays in plain files you own.
+
+---
+
+## Blueprint 1 — Personal Command Center *(productivity — your #1)*
+
+**What it is:** A single folder where Claude Code keeps your plans, tasks, and notes as plain markdown, plus a `/weekly-review` skill and (optionally) a morning task that drafts your daily plan.
+
+**Why it helps:** One place to think. No app lock-in. Claude maintains it for you, so planning takes minutes.
+
+**Files it creates:** `tasks.md`, `this-week.md`, `notes.md`, a `CLAUDE.md` with your preferences, and a `.claude/skills/weekly-review/SKILL.md`.
+
+**Build it (paste in Plan mode):**
+```
+Create a personal command center in this folder. I'm a non-coder. Make:
+- tasks.md: a simple checklist of my open tasks, grouped by area (Work, Wedding, Personal, Money).
+- this-week.md: my current week's top 3 priorities and a day-by-day plan.
+- notes.md: a running notes file.
+- CLAUDE.md: capture that I want plans before edits, concise output, tables over paragraphs, and dates as DD-MMM-YYYY.
+Then create a skill I can run with /weekly-review that reads tasks.md, asks me what's most important, and rewrites this-week.md with a focused plan.
+Show me the plan first.
+```
+
+**Use it weekly:** type `/weekly-review` every Monday.
+
+**Optional automation:** *"Set up a desktop scheduled task that runs each weekday at 8am and drafts today's plan from this-week.md into a file called today.md."*
+
+**Features used:** CLAUDE.md, skills, (optional) desktop scheduled tasks.
+**When NOT to over-build:** don't add MCP/hooks here until you feel a real need — a folder of markdown is enough to start.
+
+---
+
+## Blueprint 2 — Wedding Planning HQ *(life project — Michael & I's wedding)*
+
+**What it is:** A folder that tracks your wedding budget, vendors/quotes, guest list, and a checklist — maintained by Claude and viewable as a simple page.
+
+**Why it helps:** One source of truth for the whole wedding, that updates as you add info, and that you can open on your phone.
+
+**Files it creates:** `budget.csv` (or `.xlsx`), `vendors.md`, `guests.csv`, `checklist.md`, and a `wedding.html` you can open in a browser.
+
+**Build it (paste in Plan mode):**
+```
+Build a wedding planning HQ in this folder for Michael and I's wedding. I'm a non-coder.
+Create:
+- budget.csv: columns Category, Item, Estimate, Actual, Paid?, Notes. Add a total row.
+- vendors.md: a table of vendors with Name, Service, Quote, Status, Contact, Next step.
+- guests.csv: Name, Side, RSVP status, Meal, Notes.
+- checklist.md: a month-by-month wedding to-do checklist with checkboxes.
+- wedding.html: ONE self-contained page (no internet needed) that shows the budget total,
+  the vendor table, and the checklist, and looks good on my phone.
+Add placeholder example rows I can replace. Show me the plan first.
+```
+
+**Use it:** *"Add this vendor quote to vendors.md: [paste]"* … *"Update the budget — we paid the photographer deposit of $X."* … *"Rebuild wedding.html so it reflects the latest numbers."*
+
+**Features used:** file editing (CSV/markdown), Desktop preview (to view the page), optionally a `/wedding-update` skill.
+**Watch out for:** keep real names/contacts private; this all stays local in your folder.
+
+---
+
+## Blueprint 3 — Side-Hustle / Business-Idea Validator *(life project / business)*
+
+**What it is:** A repeatable `/validate-idea` skill that researches a business idea on the web and writes a one-page, honest feasibility memo (market, rough costs, competitors, risks, verdict).
+
+**Why it helps:** Turns "should I do this?" into a structured 10-minute check instead of a vague hunch.
+
+**Files it creates:** `.claude/skills/validate-idea/SKILL.md` and an `ideas/` folder where each memo is saved.
+
+**Build it (paste in Plan mode):**
+```
+Create a skill called validate-idea. When I run /validate-idea followed by a business idea,
+it should: research the idea on the web; estimate rough startup costs and a realistic monthly
+revenue range with the math shown; list 3-5 competitors; list the biggest risks and what could
+make it fail; and give a clear go / maybe / no-go verdict with reasons. Save each memo as a dated
+markdown file in an ideas/ folder. Be critical, not a cheerleader. Show me the plan first.
+```
+
+**Use it:** *"/validate-idea a print-on-demand shop for Guam-themed apparel"* → get a memo in `ideas/`.
+
+**Features used:** skills, web tools, optionally subagents (research market, costs, competitors in parallel).
+**Watch out for:** treat the numbers as rough estimates to investigate, not facts. Ask it to show its math (it should).
+
+---
+
+## Blueprint 4 — Procurement & Logistics Toolkit *(work)*
+
+**What it is:** A work folder with a quote-comparison helper and a shipment/PO tracker, plus a `CLAUDE.md` that captures your standard terms so Claude speaks your language. *(This builds on the kind of freight-estimator workflow you already use — e.g., an LCL quote estimator pattern.)*
+
+**Why it helps:** Faster, consistent quote comparisons and one tracker for shipments — less manual spreadsheet wrangling.
+
+**Files it creates:** `quotes/` (drop quote PDFs here), `quote-comparison.xlsx` (or `.csv`), `shipments.csv`, `CLAUDE.md`, and a `.claude/skills/compare-quotes/SKILL.md`.
+
+**Build it (paste in Plan mode):**
+```
+Set up a procurement toolkit in this folder. I work in procurement/logistics. I'm a non-coder.
+Create:
+- shipments.csv: PO#, Vendor, Origin, Destination, Mode, ETD, ETA, Status, Cost, Notes.
+- CLAUDE.md: note that I compare freight quotes, care about base rate, fuel/BAF surcharges,
+  minimums, and total landed cost; show all math; flag when a quote is missing a surcharge.
+- A skill /compare-quotes that reads the quote files I put in a quotes/ folder and builds
+  quote-comparison.csv with a row per quote (Vendor, base, surcharges, minimums, total, notes)
+  and tells me which is cheapest and why, with the math shown.
+Add placeholder rows. Show me the plan first.
+```
+
+**Use it:** drop quote PDFs into `quotes/`, then *"/compare-quotes"*. Or *"Add this shipment to shipments.csv: [details]."*
+
+**Features used:** spreadsheets/CSV, skills, CLAUDE.md, file attachments (for PDFs).
+**Watch out for:** double-check the extracted numbers against the source PDFs the first few times until you trust the skill. Keep anything confidential local.
+
+---
+
+## Blueprint 5 — Money & Goals Dashboard *(wealth-building)*
+
+> ⚠️ **Not financial advice.** This is a personal tracking tool. It organizes *your* numbers; it does not recommend trades or investments. For decisions, do your own research and consider a licensed professional.
+
+**What it is:** A single local `money.html` page (plus simple data files) that tracks your savings goals, investments, and crypto holdings — updated by Claude when you ask.
+
+**Why it helps:** A clear, private picture of where you stand and how close you are to your goals — in one place, on any device.
+
+**Files it creates:** `accounts.csv`, `goals.md`, and `money.html` (a self-contained page).
+
+**Build it (paste in Plan mode):**
+```
+Build a personal money dashboard in this folder. I'm a non-coder. Do NOT give investment advice —
+just organize my numbers. Create:
+- accounts.csv: Account, Type (savings/investment/crypto), Balance, Currency, Notes, Date updated.
+- goals.md: my savings goals with target amount, current amount, and % to goal.
+- money.html: ONE self-contained page (works offline) showing total net worth, a breakdown by type,
+  and progress bars toward each goal. Make it look good on my phone. Add a clear
+  "Not financial advice — for personal tracking only" line at the top.
+Use placeholder numbers I can replace. Show me the plan first.
+```
+
+**Use it:** *"Update accounts.csv — my savings is now $X"* … *"Rebuild money.html with the new totals and tell me how close I am to my goals."*
+
+**Features used:** file editing, Desktop preview. (Optional, advanced: a connector or web lookup for prices — keep it simple at first.)
+**Watch out for:** keep this folder private; never paste passwords, seed phrases, or full account numbers.
+
+---
+
+## Picking your first build
+If you're not sure, start with **Blueprint 1 (Personal Command Center)** — it's the smallest, teaches CLAUDE.md + skills, and you'll use it every week. Then do the **Wedding HQ**. The Practice Plan (section 08) walks you through it.
+
+Next: **07 — Prompt Library.**
+</script>
+
+<script type="text/markdown" id="md-07">
+# 07 — Prompt Library
+
+Copy-paste prompts for real situations. Good prompts share four habits: **be specific**, **point to the file/source**, **say what "done" looks like**, and **give Claude a way to check its own work.**
+
+## Prompting habits that make a big difference
+
+- **Reference files with `@`** instead of describing them: `@budget.csv`.
+- **Paste screenshots/PDFs** for anything visual or scanned.
+- **Describe the symptom and the goal**, not just "fix it."
+- **Ask it to show evidence** (the table it built, the math, the result) rather than just claiming success.
+- **Use Plan mode** for anything bigger than a one-sentence change.
+
+---
+
+## Getting oriented
+- `Give me an overview of what's in this folder and how the files relate.`
+- `What can you help me do with the files in this folder?`
+- `Explain how Claude Code works to me like I'm new to this. Keep it short.`
+
+## Setup & memory
+- `Run /init to create a starter CLAUDE.md for this folder.`
+- `Add to CLAUDE.md: always show a plan before editing, keep answers concise, prefer tables, and write dates as DD-MMM-YYYY.`
+- `Remember that I prefer summaries as bullet points, not paragraphs.`
+- `Show me my current CLAUDE.md and suggest anything that's bloated or could be cut.`
+
+## Working safely
+- `Switch to plan mode and propose how you'd do this before changing anything.`
+- `Undo your last change.`
+- `Show me the diff of what you changed before I accept.`
+- `Don't run any commands that affect anything outside this folder.`
+
+## Productivity (Command Center)
+- `Read this-week.md and rewrite it as 3 priorities and a day-by-day plan.`
+- `/weekly-review`
+- `Turn this brain-dump into a grouped task list in tasks.md: [paste].`
+- `Draft today.md from this-week.md: my top 3 for today and a simple schedule.`
+
+## Wedding HQ
+- `Add this vendor quote to vendors.md and tell me how it compares to the others: [paste].`
+- `We paid the caterer a $X deposit. Update budget.csv and show me the new total and remaining.`
+- `Update the guest list: [paste names]. Then tell me the current RSVP counts.`
+- `Rebuild wedding.html with the latest budget and checklist, and make sure it looks good on mobile.`
+
+## Side-hustle validation
+- `/validate-idea [your idea]`
+- `Compare the last three idea memos in ideas/ and rank them by realistic profit and lowest risk.`
+- `Be more critical — what would make this idea fail in Guam specifically?`
+
+## Procurement / logistics
+- `I put three freight quotes in the quotes/ folder. /compare-quotes`
+- `Summarize @quote-vendorA.pdf into a row: base rate, fuel/BAF, minimums, total. Show the math.`
+- `One quote looks cheaper but might be missing a surcharge — check all three for missing line items.`
+- `Add this shipment to shipments.csv and flag if the ETA is past the customer's required date: [details].`
+- `Turn shipments.csv into a simple status page I can open in a browser.`
+
+## Money dashboard
+- `Update accounts.csv: savings is now $X, and add a new crypto holding: [name], $Y.`
+- `Rebuild money.html with the new numbers and show my progress toward each goal. Not financial advice.`
+- `Summarize how my net worth changed since the last 'Date updated' in accounts.csv.`
+
+## Research & writing (non-coding uses)
+- `Research [topic] on the web and give me a one-page, sourced summary with the key numbers.`
+- `Set output style to Explanatory so you teach me as you work.`
+- `Rewrite this message to a late vendor to be firm but polite: [paste].`
+- `Read these 10 emails I pasted and pull every promised delivery date into a table.`
+
+## When things go wrong
+- `That's not what I meant. The real issue is [X]. Try again with that in mind.`
+- `Run /context and tell me if your memory is getting full.`
+- `Run /doctor to check my setup.`
+- `You seem to have forgotten my earlier instruction. Put the important rules in CLAUDE.md so they stick.`
+
+## Building skills (turn a repeated prompt into a command)
+- `I keep asking you to do [task]. Turn it into a skill I can run with /[name]. Show me the plan first.`
+- `Improve my /[name] skill: it should also [do X].`
+
+Next: **08 — Practice Plan.**
+</script>
+
+<script type="text/markdown" id="md-08">
+# 08 — Practice Plan
+
+Reading builds vocabulary; building builds skill. This is a 4-week path with small daily wins. Check items off as you go. Don't rush — repeat a week if you want it to stick.
+
+> In the web version of this kit, these checkboxes save your progress automatically.
+
+---
+
+## Week 1 — Get comfortable and safe
+
+**Goal:** feel in control; do real (small) work.
+
+- [ ] Open the **Code** tab, point it at a test folder, and send: `Give me an overview of this folder.`
+- [ ] Practice the safety controls: switch to **Plan mode**, then back to **Ask permissions** (`Cmd/Ctrl+Shift+M`).
+- [ ] Make any change, then ask Claude to **undo** it. Watch the checkpoint/undo work.
+- [ ] Attach a screenshot or PDF and ask Claude to summarize it.
+- [ ] First real win: `Turn these notes into a clean checklist and save it as tasks.md: [paste].`
+- [ ] Read **02 Core Concepts** and **03 Chat vs Code vs Cowork**.
+
+## Week 2 — Make it remember you
+
+**Goal:** stop repeating yourself.
+
+- [ ] Run `/init` in a real folder to create a starter **CLAUDE.md**.
+- [ ] Add 3–5 personal rules to CLAUDE.md (plan before edits, concise output, date format, tables over paragraphs).
+- [ ] Start a **new session** and confirm Claude follows your CLAUDE.md rules without being reminded.
+- [ ] Try an **output style**: `Run /config and set output style to Explanatory.`
+- [ ] Open the **diff view** after an edit and practice rejecting/accepting changes.
+- [ ] Build **Blueprint 1 — Personal Command Center** (section 06).
+
+## Week 3 — Teach it your routines
+
+**Goal:** turn repeated tasks into one-word commands.
+
+- [ ] Notice a prompt you've typed twice. Turn it into a **skill**: `Turn this into a skill I can run with /[name]. Plan first.`
+- [ ] Run your new skill with `/[name]` and refine it once.
+- [ ] Try a **bundled skill** like `/loop` or `/debug` to see what's built in.
+- [ ] Connect one **MCP** tool you already have (e.g., Google Drive) and pull something from it.
+- [ ] (Optional) Set up a **Desktop scheduled task** to draft your daily plan each morning.
+- [ ] Build **Blueprint 2 — Wedding Planning HQ** (section 06).
+
+## Week 4 — Build a real system
+
+**Goal:** combine features into something you'll keep using.
+
+- [ ] Pick one of **Blueprints 3, 4, or 5** (side hustle, procurement, or money).
+- [ ] Build it in Plan mode → review plan → approve → preview the result.
+- [ ] Open the result on your **phone** (synced folder or Remote Control).
+- [ ] Try a **subagent**: `Use a subagent to research [thing] and bring back a short summary.`
+- [ ] Write down the one task that eats the most of your week — that's your next build.
+
+---
+
+## Habits that separate beginners from pros
+
+- **Plan first** for anything non-trivial; skip the plan for one-sentence changes.
+- **Give it a way to check itself** ("show me the table," "show the math," "compare to the original").
+- **Keep CLAUDE.md short and specific**; prune it when Claude starts ignoring rules.
+- **One session per topic**; start fresh for a new task instead of one endless chat.
+- **Lean on undo** — experiment freely.
+
+---
+
+## Systems I could build next (after the 5 blueprints)
+
+- **Inbox-to-tracker:** connect Gmail (MCP) and have a skill pull action items and dates into your task list.
+- **Vendor scorecard:** a skill that rates vendors on price, reliability, and lead time from your shipment history.
+- **Meeting notes → actions:** paste rough notes; a skill extracts decisions and to-dos into your Command Center.
+- **Weekly money snapshot:** a scheduled task that rebuilds `money.html` and writes a one-line "where you stand" summary.
+- **Wedding countdown page:** add a days-until-the-day counter and "what's due this month" to `wedding.html`.
+- **Quote auto-file:** a hook that, whenever you drop a PDF in `quotes/`, reminds you to run `/compare-quotes`.
+- **Personal knowledge base:** a `notes/` folder plus a `/ask-my-notes` skill that searches and answers from your own notes.
+
+Pick the one that would save *you* the most time this month, and build it.
+
+Next: **09 — Glossary.**
+</script>
+
+<script type="text/markdown" id="md-09">
+# 09 — Glossary
+
+Plain-English definitions of every term in this kit. When a word feels fuzzy, come here.
+
+**Agent** — Software that doesn't just answer, it *acts*: reads files, runs commands, checks its work, and repeats until a task is done. Claude Code is an agent.
+
+**Agentic loop** — The repeating cycle Claude Code works in: **gather context → take action → verify results**, over and over, until done.
+
+**Agent teams** — Multiple coordinated Claude sessions that message each other to split up a big job. Experimental and off by default. Advanced.
+
+**Agent view / background agents** — One screen to launch and watch several sessions running in the background. Research preview. Advanced.
+
+**Artifacts (Claude Code)** — A way to publish Claude Code's output as a shareable interactive web page. **Team/Enterprise only — not on Pro.** Your workaround is a local `index.html`.
+
+**Auto memory** — Notes Claude writes *itself* about your preferences and useful commands, saved per project so it doesn't re-learn them.
+
+**Auto mode** — A permission mode where Claude acts on everything with background safety checks instead of asking each time. Research preview.
+
+**Bundled skills** — Ready-made skills built into Claude Code, like `/loop`, `/debug`, and `/code-review`.
+
+**Channels** — A way to push outside messages/alerts into a running session so Claude can react while you're away. Advanced.
+
+**Checkpoint** — A snapshot Claude takes before editing a file, so you can rewind/undo file changes.
+
+**CLAUDE.md** — A plain-text file of standing instructions Claude reads at the start of every session. *You* write it. The highest-leverage beginner setup.
+
+**CLI** — "Command-line interface": running Claude Code by typing in a terminal. The most powerful surface; optional for non-coders.
+
+**Code tab** — The part of the Claude Desktop app that *is* Claude Code (works on your files). The other tabs are Chat and Cowork.
+
+**Computer use** — Claude controlling your actual screen (open apps, click, type) for tasks nothing else can reach. Pro/Max, research preview, off by default, macOS/Windows.
+
+**Connector** — A specific MCP connection to an outside tool (e.g., your Gmail or Google Drive connector).
+
+**Context window** — Claude's short-term memory for the current conversation. It fills up as you work; when full, Claude can start forgetting earlier instructions.
+
+**Cowork** — The Desktop tab for longer, hands-off agentic jobs and "Dispatch" tasks.
+
+**Deep link** — A clickable `claude-cli://` link that opens Claude Code in a chosen folder with a prompt pre-filled.
+
+**Desktop scheduled task** — A recurring job that runs on *your machine* on a schedule (good for local folders).
+
+**Diff / diff view** — A side-by-side view of exactly what changed in a file, where you can accept, reject, or comment on changes.
+
+**Dispatch** — Sending a task (often from your phone) that opens a session to work on it.
+
+**Goal (`/goal`)** — Set a finish condition; Claude keeps working across turns until it's met. Needs a recent version.
+
+**Headless mode** — Running Claude Code from scripts/code instead of interactively. Developer territory.
+
+**Hook** — A command/script that runs automatically on an event (e.g., after every file edit). It's *enforcement*, not a suggestion. Technical to set up.
+
+**MCP (Model Context Protocol)** — The open standard that lets Claude Code connect to outside tools and data (Gmail, Drive, Notion, databases).
+
+**Model** — The underlying AI (e.g., Sonnet, Opus). Sonnet handles most tasks; switch with the model menu.
+
+**Permission mode** — How much Claude can do without asking: Ask permissions, Auto accept edits, Plan mode, Auto, Bypass. Your safety steering wheel.
+
+**Plan mode** — Claude explores and proposes a plan **without changing your files**. Use it before big or unfamiliar tasks.
+
+**Plugin** — A bundle of skills, hooks, subagents, and connectors you can install in one step.
+
+**Preview pane** — The Desktop panel that shows your running app *or* opens HTML/PDF/image/video files — how you'll view this kit's `index.html`.
+
+**Project folder** — The folder a session works in. Claude can see and change files here (with permission).
+
+**Prompt** — What you type to Claude. Specific prompts with a file reference and a clear "done" work best.
+
+**Routine** — A saved job that runs in Anthropic's **cloud** (keeps going when your laptop is off). Works against GitHub repos; needs Claude Code on the web. Research preview.
+
+**Session** — One conversation, tied to a folder, with its own history and context window. Sessions are independent.
+
+**Skill** — A saved playbook (`SKILL.md`) you trigger with `/name`, or Claude loads when relevant. Turn repeated prompts into commands.
+
+**Subagent** — A helper Claude spawns to do a side-task in its own space, returning only a summary — keeps your main chat clean.
+
+**Tool** — A capability that lets Claude *act* (read/edit files, search, run commands, browse the web). Claude picks which to use.
+
+**Verify / verification** — Claude checking its own work (running a test, re-reading, comparing to what you asked). Give it a clear way to check and it can run unattended.
+
+**Worktree** — An isolated copy of a project so parallel sessions don't collide. Desktop makes one per new session automatically.
+
+**`/init`** — A command that creates a starter CLAUDE.md by looking at your folder.
+
+**`/loop`** — A bundled skill that repeats a prompt within a session (e.g., poll until something changes).
+
+**`/context`** — Shows what's filling your context window right now.
+
+**`/doctor`** — Diagnoses common setup problems.
+
+**`/config`** — Where you set things like output style.
+
+That's the kit. Open the **web version (`index.html`)** for a searchable, mobile-friendly view, and start the **Practice Plan (08)**.
+</script>
+
+<script>
+(function(){
+  "use strict";
+
+  var SECTIONS = [
+    {id:'sec-01', label:'Start Here',             src:'md-01'},
+    {id:'sec-02', label:'Core Concepts',          src:'md-02'},
+    {id:'sec-03', label:'Chat vs Code vs Cowork', src:'md-03'},
+    {id:'sec-04', label:'Feature Library',        src:'md-04'},
+    {id:'sec-05', label:'Desktop Guide',          src:'md-05'},
+    {id:'sec-06', label:'Build Blueprints',       src:'md-06'},
+    {id:'sec-07', label:'Prompt Library',         src:'md-07'},
+    {id:'sec-08', label:'Practice Plan',          src:'md-08'},
+    {id:'sec-09', label:'Glossary',               src:'md-09'}
+  ];
+
+  /* ---------------- Markdown helpers ---------------- */
+  function esc(s){ return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+  // Plain-ASCII sentinel tokens (no control characters) keep code spans + escaped
+  // backticks safe from the bold/italic passes, then get swapped back at the end.
+  function inline(s){
+    s = esc(s);
+    s = s.replace(/\\`/g, '@@BTICK@@');                 // escaped backtick -> placeholder
+    var codes = [];
+    s = s.replace(/`([^`]+)`/g, function(m, c){ codes.push(c); return '@@CODE' + (codes.length - 1) + '@@'; });
+    s = s.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, function(m, t, u){ return '<a href="' + u + '">' + t + '</a>'; });
+    s = s.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+    s = s.replace(/(^|[^*])\*([^*\n]+)\*/g, '$1<em>$2</em>');
+    s = s.replace(/@@CODE(\d+)@@/g, function(m, i){ return '<code>' + codes[+i] + '</code>'; });
+    s = s.replace(/@@BTICK@@/g, '`');
+    return s;
+  }
+
+  function hash(s){ var h = 5381; for(var k = 0; k < s.length; k++){ h = ((h << 5) + h) + s.charCodeAt(k); h |= 0; } return (h >>> 0).toString(36); }
+
+  function isBlank(l){ return /^\s*$/.test(l); }
+  function isTableSep(l){ return l.indexOf('|') !== -1 && /^[\s|:\-]+$/.test(l) && l.indexOf('-') !== -1; }
+
+  function splitRow(r){
+    var s = r.trim();
+    if(s.charAt(0) === '|') s = s.slice(1);
+    if(s.charAt(s.length - 1) === '|') s = s.slice(0, -1);
+    return s.split('|').map(function(c){ return c.trim(); });
+  }
+
+  function renderTable(header, rows){
+    var hs = splitRow(header);
+    var html = '<div class="table-wrap"><table><thead><tr>';
+    hs.forEach(function(c){ html += '<th>' + inline(c) + '</th>'; });
+    html += '</tr></thead><tbody>';
+    rows.forEach(function(r){
+      var cs = splitRow(r);
+      html += '<tr>';
+      for(var j = 0; j < hs.length; j++){ html += '<td>' + inline(cs[j] != null ? cs[j] : '') + '</td>'; }
+      html += '</tr>';
+    });
+    html += '</tbody></table></div>';
+    return html;
+  }
+
+  function renderList(items, ordered){
+    var allTasks = items.length > 0 && items.every(function(it){ return /^\[[ xX]\]\s+/.test(it); });
+    if(allTasks){
+      var h = '<ul class="tasks">';
+      items.forEach(function(it){
+        var m = it.match(/^\[([ xX])\]\s+([\s\S]*)$/);
+        var checked = m[1].toLowerCase() === 'x';
+        var text = m[2];
+        var key = 't_' + hash(text);
+        h += '<li class="task' + (checked ? ' done' : '') + '"><label>' +
+             '<input type="checkbox" data-key="' + key + '"' + (checked ? ' checked' : '') + '>' +
+             '<span>' + inline(text) + '</span></label></li>';
+      });
+      return h + '</ul>';
+    }
+    var tag = ordered ? 'ol' : 'ul';
+    var html = '<' + tag + '>';
+    items.forEach(function(it){ html += '<li>' + inline(it) + '</li>'; });
+    return html + '</' + tag + '>';
+  }
+
+  function parseQuote(qlines){
+    var parts = qlines.join('\n').split(/\n\s*\n/);
+    return parts.map(function(p){
+      var ls = p.split('\n').map(function(x){ return inline(x); });
+      return '<p>' + ls.join('<br>') + '</p>';
+    }).join('');
+  }
+
+  function card(cls, label, rest){
+    return '<div class="card ' + cls + '"><span class="card-label">' + esc(label) + '</span>' + inline(rest) + '</div>';
+  }
+
+  function parse(md){
+    var lines = md.replace(/\r\n?/g, '\n').split('\n');
+    var out = [], i = 0, n = lines.length, para = [];
+
+    function flushPara(){
+      if(!para.length) return;
+      var buf = [];
+      function flushProse(){ if(buf.length){ out.push('<p>' + inline(buf.join(' ')) + '</p>'); buf = []; } }
+      for(var k = 0; k < para.length; k++){
+        var ln = para[k];
+        var m = ln.match(/^\*\*([^*]+?):\*\*\s*([\s\S]*)$/);
+        if(m){
+          flushProse();
+          var label = m[1].trim(), rest = m[2], lc = label.toLowerCase();
+          if(lc === 'when to use'){ out.push(card('use', 'When to use', rest)); }
+          else if(lc === 'when not to use'){ out.push(card('avoid', 'When NOT to use', rest)); }
+          else if(lc === 'what to ask'){ out.push(card('ask', 'What to ask', rest)); }
+          else { out.push('<p class="labeled"><strong>' + esc(label) + ':</strong> ' + inline(rest) + '</p>'); }
+        } else { buf.push(ln); }
+      }
+      flushProse();
+      para = [];
+    }
+
+    while(i < n){
+      var line = lines[i];
+
+      if(/^\s*```/.test(line)){
+        flushPara();
+        var code = []; i++;
+        while(i < n && !/^\s*```\s*$/.test(lines[i])){ code.push(lines[i]); i++; }
+        i++; // skip closing fence
+        out.push('<pre><code>' + esc(code.join('\n')) + '</code></pre>');
+        continue;
+      }
+      if(isBlank(line)){ flushPara(); i++; continue; }
+
+      var hm = line.match(/^(#{1,6})\s+(.*)$/);
+      if(hm){
+        flushPara();
+        var tag = 'h' + Math.min(hm[1].length + 1, 6);
+        out.push('<' + tag + '>' + inline(hm[2]) + '</' + tag + '>');
+        i++; continue;
+      }
+      if(/^\s*(---|\*\*\*|___)\s*$/.test(line)){ flushPara(); out.push('<hr>'); i++; continue; }
+
+      if(line.indexOf('|') !== -1 && i + 1 < n && isTableSep(lines[i + 1])){
+        flushPara();
+        var header = line, rows = []; i += 2;
+        while(i < n && lines[i].indexOf('|') !== -1 && !isBlank(lines[i])){ rows.push(lines[i]); i++; }
+        out.push(renderTable(header, rows));
+        continue;
+      }
+
+      if(/^\s*>/.test(line)){
+        flushPara();
+        var q = [];
+        while(i < n && /^\s*>/.test(lines[i])){ q.push(lines[i].replace(/^\s*>\s?/, '')); i++; }
+        out.push('<blockquote>' + parseQuote(q) + '</blockquote>');
+        continue;
+      }
+
+      if(/^\s*([-*+]|\d+\.)\s+/.test(line)){
+        flushPara();
+        var items = [], ordered = /^\s*\d+\.\s+/.test(line);
+        while(i < n && /^\s*([-*+]|\d+\.)\s+/.test(lines[i])){
+          items.push(lines[i].replace(/^\s*([-*+]|\d+\.)\s+/, ''));
+          i++;
+        }
+        out.push(renderList(items, ordered));
+        continue;
+      }
+
+      para.push(line); i++;
+    }
+    flushPara();
+    return out.join('\n');
+  }
+
+  function badges(html){
+    return html.replace(/(?:<(?:code|strong)>)?\s*\[Pro:([^\]]*)\]\s*(?:<\/(?:code|strong)>)?/g, function(m, inner){
+      var cls, emoji;
+      if(inner.indexOf('✅') !== -1){ cls = 'pill-ok'; emoji = '✅'; }
+      else if(inner.indexOf('❌') !== -1){ cls = 'pill-no'; emoji = '❌'; }
+      else if(inner.indexOf('⚠') !== -1){ cls = 'pill-warn'; emoji = '⚠️'; }
+      else { return m; }
+      var extra = inner.replace(/[✅❌⚠️]/g, '').trim();
+      var pill = '<span class="pill ' + cls + '">' + emoji + ' Pro</span>';
+      if(extra){ pill += ' <span class="muted">' + esc(extra) + '</span>'; }
+      return pill;
+    });
+  }
+
+  /* ---------------- Build the page ---------------- */
+  var nav = document.getElementById('sidebar');
+  var sectionsEl = document.getElementById('sections');
+
+  var navHtml = '<h2>Sections</h2>';
+  SECTIONS.forEach(function(s, idx){
+    navHtml += '<a href="#' + s.id + '" data-target="' + s.id + '"><span class="num">' + ('0' + (idx + 1)).slice(-2) + '</span>' + s.label + '</a>';
+  });
+  nav.innerHTML = navHtml;
+
+  SECTIONS.forEach(function(s){
+    var node = document.getElementById(s.src);
+    var raw = node ? node.textContent : '';
+    raw = raw.replace(/^\n+/, '');
+    var lines = raw.split('\n');
+    var title = s.label;
+    if(/^#\s+/.test(lines[0])){ title = lines[0].replace(/^#\s+/, ''); raw = lines.slice(1).join('\n'); }
+    var bodyHtml = badges(parse(raw));
+    var sec = document.createElement('section');
+    sec.className = 'section';
+    sec.id = s.id;
+    sec.innerHTML = '<h2 class="section-title">' + inline(title) + '</h2><div class="section-body">' + bodyHtml + '</div>';
+    sectionsEl.appendChild(sec);
+  });
+
+  /* ---------------- Progress tracking (Practice Plan) ---------------- */
+  var STORE = 'ccc_progress_v1';
+  function loadProgress(){ try{ return JSON.parse(localStorage.getItem(STORE)) || {}; }catch(e){ return {}; } }
+  function saveProgress(p){ try{ localStorage.setItem(STORE, JSON.stringify(p)); }catch(e){} }
+
+  var ppBody = document.querySelector('#sec-08 .section-body');
+  var checkboxes = ppBody ? Array.prototype.slice.call(ppBody.querySelectorAll('input[type=checkbox]')) : [];
+  var countEl = null;
+
+  function updateCount(){
+    if(!countEl) return;
+    var done = checkboxes.filter(function(c){ return c.checked; }).length;
+    countEl.innerHTML = '<b>' + done + '</b> of ' + checkboxes.length + ' done';
+  }
+
+  if(ppBody && checkboxes.length){
+    var progress = loadProgress();
+    var bar = document.createElement('div');
+    bar.className = 'progress-bar';
+    bar.innerHTML = '<span class="progress-count" id="pp-count"></span>' +
+                    '<button class="btn" id="pp-reset" type="button">Reset progress</button>';
+    var firstHeading = ppBody.querySelector('h3');
+    if(firstHeading){ ppBody.insertBefore(bar, firstHeading); }
+    else { ppBody.insertBefore(bar, ppBody.firstChild); }
+    countEl = document.getElementById('pp-count');
+
+    checkboxes.forEach(function(cb){
+      var key = cb.getAttribute('data-key');
+      if(progress[key]){ cb.checked = true; }
+      var li = cb.closest('li');
+      if(li){ li.classList.toggle('done', cb.checked); }
+      cb.addEventListener('change', function(){
+        var p = loadProgress();
+        if(cb.checked){ p[key] = true; } else { delete p[key]; }
+        saveProgress(p);
+        if(li){ li.classList.toggle('done', cb.checked); }
+        updateCount();
+      });
+    });
+
+    document.getElementById('pp-reset').addEventListener('click', function(){
+      saveProgress({});
+      checkboxes.forEach(function(cb){
+        cb.checked = false;
+        var li = cb.closest('li');
+        if(li){ li.classList.remove('done'); }
+      });
+      updateCount();
+    });
+    updateCount();
+  }
+
+  /* ---------------- Search (filter + highlight) ---------------- */
+  var searchInput = document.getElementById('search');
+  var searchClear = document.getElementById('search-clear');
+  var noResults = document.getElementById('no-results');
+  var contentRoot = document.getElementById('content');
+  var allSections = Array.prototype.slice.call(document.querySelectorAll('.section'));
+
+  function escRe(s){ return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
+
+  function clearHighlights(){
+    var marks = contentRoot.querySelectorAll('mark.search-hl');
+    Array.prototype.forEach.call(marks, function(mk){
+      var t = document.createTextNode(mk.textContent);
+      mk.parentNode.replaceChild(t, mk);
+    });
+    contentRoot.normalize();
+  }
+
+  function applyHighlights(q){
+    var re = new RegExp(escRe(q), 'gi');
+    var walker = document.createTreeWalker(contentRoot, NodeFilter.SHOW_TEXT, {
+      acceptNode: function(node){
+        if(!node.nodeValue || !node.nodeValue.trim()) return NodeFilter.FILTER_REJECT;
+        var p = node.parentNode;
+        if(!p) return NodeFilter.FILTER_REJECT;
+        var tn = p.nodeName;
+        if(tn === 'SCRIPT' || tn === 'STYLE' || tn === 'MARK') return NodeFilter.FILTER_REJECT;
+        if(p.closest && p.closest('.hidden')) return NodeFilter.FILTER_REJECT;
+        re.lastIndex = 0;
+        return re.test(node.nodeValue) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT;
+      }
+    });
+    var nodes = [];
+    while(walker.nextNode()){ nodes.push(walker.currentNode); }
+    nodes.forEach(function(node){
+      re.lastIndex = 0;
+      var val = node.nodeValue, frag = document.createDocumentFragment(), last = 0, m;
+      while((m = re.exec(val))){
+        if(m.index > last){ frag.appendChild(document.createTextNode(val.slice(last, m.index))); }
+        var mk = document.createElement('mark');
+        mk.className = 'search-hl';
+        mk.textContent = m[0];
+        frag.appendChild(mk);
+        last = m.index + m[0].length;
+        if(m[0].length === 0){ re.lastIndex++; }
+      }
+      if(last < val.length){ frag.appendChild(document.createTextNode(val.slice(last))); }
+      node.parentNode.replaceChild(frag, node);
+    });
+  }
+
+  function runSearch(){
+    var q = searchInput.value.trim();
+    clearHighlights();
+    searchClear.style.display = q ? 'block' : 'none';
+
+    if(!q){
+      allSections.forEach(function(sec){
+        sec.classList.remove('hidden');
+        Array.prototype.forEach.call(sec.querySelectorAll('.section-body > *'), function(b){ b.classList.remove('hidden'); });
+      });
+      noResults.classList.add('hidden');
+      return;
+    }
+
+    var ql = q.toLowerCase();
+    var anyGlobal = false;
+
+    allSections.forEach(function(sec){
+      var titleEl = sec.querySelector('.section-title');
+      var titleMatch = titleEl && titleEl.textContent.toLowerCase().indexOf(ql) !== -1;
+      var blocks = Array.prototype.slice.call(sec.querySelectorAll('.section-body > *'));
+      var sectionMatch = false;
+
+      if(titleMatch){
+        blocks.forEach(function(b){ b.classList.remove('hidden'); });
+        sectionMatch = true;
+      } else {
+        blocks.forEach(function(b){
+          var hit = b.textContent.toLowerCase().indexOf(ql) !== -1;
+          b.classList.toggle('hidden', !hit);
+          if(hit){ sectionMatch = true; }
+        });
+      }
+      sec.classList.toggle('hidden', !sectionMatch);
+      if(sectionMatch){ anyGlobal = true; }
+    });
+
+    noResults.classList.toggle('hidden', anyGlobal);
+    if(anyGlobal){ applyHighlights(q); }
+  }
+
+  searchInput.addEventListener('input', runSearch);
+  searchClear.addEventListener('click', function(){
+    searchInput.value = '';
+    runSearch();
+    searchInput.focus();
+  });
+
+  /* ---------------- Sidebar: active state + mobile drawer ---------------- */
+  var navLinks = Array.prototype.slice.call(nav.querySelectorAll('a'));
+  var overlay = document.getElementById('overlay');
+  var hamburger = document.getElementById('hamburger');
+
+  function setActive(id){
+    navLinks.forEach(function(a){ a.classList.toggle('active', a.getAttribute('data-target') === id); });
+  }
+
+  if('IntersectionObserver' in window){
+    var obs = new IntersectionObserver(function(entries){
+      entries.forEach(function(e){ if(e.isIntersecting){ setActive(e.target.id); } });
+    }, {rootMargin: '-18% 0px -72% 0px', threshold: 0});
+    allSections.forEach(function(s){ obs.observe(s); });
+  }
+  if(navLinks[0]){ setActive(navLinks[0].getAttribute('data-target')); }
+
+  function closeDrawer(){
+    nav.classList.remove('open');
+    overlay.classList.remove('show');
+    hamburger.setAttribute('aria-expanded', 'false');
+  }
+  function openDrawer(){
+    nav.classList.add('open');
+    overlay.classList.add('show');
+    hamburger.setAttribute('aria-expanded', 'true');
+  }
+  hamburger.addEventListener('click', function(){
+    if(nav.classList.contains('open')){ closeDrawer(); } else { openDrawer(); }
+  });
+  overlay.addEventListener('click', closeDrawer);
+  navLinks.forEach(function(a){
+    a.addEventListener('click', function(){
+      setActive(a.getAttribute('data-target'));
+      if(window.innerWidth <= 900){ closeDrawer(); }
+    });
+  });
+
+  /* ---------------- Back to top ---------------- */
+  var toTop = document.getElementById('to-top');
+  window.addEventListener('scroll', function(){
+    toTop.classList.toggle('show', window.scrollY > 420);
+  }, {passive: true});
+  toTop.addEventListener('click', function(){ window.scrollTo({top: 0, behavior: 'smooth'}); });
+
+})();
+</script>
+</body>
+</html>
